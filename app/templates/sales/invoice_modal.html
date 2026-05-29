@@ -1,0 +1,94 @@
+<div class="invoice-box shadow-none border-0">
+    <table cellpadding="0" cellspacing="0" class="w-100">
+        <!-- Header Info -->
+        <tr class="top">
+            <td colspan="4">
+                <table class="w-100">
+                    <tr>
+                        <td class="pb-4" style="width: 50%;">
+                            <h3 class="fw-bold text-primary m-0"><i class="bi bi-box-seam me-2"></i>SIMS Store</h3>
+                            <small class="text-muted">Smart Inventory System Inc.</small><br>
+                            <small class="text-muted">123 Business Avenue, Tech Hub</small>
+                        </td>
+                        <td class="text-end pb-4" style="width: 50%;">
+                            <h4 class="fw-bold text-dark m-0">INVOICE</h4>
+                            <span class="text-muted small">Invoice #: <strong>{{ bill.invoice_no }}</strong></span><br>
+                            <span class="text-muted small">Date: {{ bill.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+
+        <!-- Customer & Associate Info -->
+        <tr class="information border-bottom border-top">
+            <td colspan="4" class="py-3">
+                <table class="w-100">
+                    <tr>
+                        <td style="width: 50%;">
+                            <span class="text-muted small d-block">Billed To:</span>
+                            <strong class="text-dark">{{ bill.customer_name }}</strong><br>
+                            {% if bill.customer_phone %}
+                                <small class="text-muted">Phone: {{ bill.customer_phone }}</small>
+                            {% endif %}
+                        </td>
+                        <td class="text-end" style="width: 50%;">
+                            <span class="text-muted small d-block">Sales Executive:</span>
+                            <strong class="text-dark">{{ bill.user.username }}</strong><br>
+                            <span class="badge bg-secondary-subtle text-secondary mt-1">{{ bill.payment_mode }} Payment</span>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+
+        <!-- Table Line Items -->
+        <tr class="heading">
+            <td class="fw-bold text-dark border-bottom py-2 ps-1" style="width: 50%;">Product Details</td>
+            <td class="fw-bold text-dark text-center border-bottom py-2" style="width: 15%;">Unit Price</td>
+            <td class="fw-bold text-dark text-center border-bottom py-2" style="width: 15%;">Qty</td>
+            <td class="fw-bold text-dark text-end border-bottom py-2 pe-1" style="width: 20%;">Total</td>
+        </tr>
+
+        {% for item, product in items %}
+        <tr class="item">
+            <td class="py-2 border-bottom ps-1">
+                <div class="fw-semibold">{{ product.name }}</div>
+                <small class="text-muted text-uppercase fs-8">SKU: {{ product.sku }}</small>
+            </td>
+            <td class="text-center py-2 border-bottom">${{ "{:,.2f}".format(item.unit_price) }}</td>
+            <td class="text-center py-2 border-bottom">{{ item.quantity }}</td>
+            <td class="text-end py-2 border-bottom pe-1 fw-semibold text-dark">${{ "{:,.2f}".format(item.subtotal) }}</td>
+        </tr>
+        {% endfor %}
+
+        <!-- Calculations Summary -->
+        <tr>
+            <td colspan="2"></td>
+            <td colspan="2" class="pt-3">
+                <table class="w-100">
+                    <tr>
+                        <td class="text-muted small py-1" style="width: 60%;">Cart Subtotal:</td>
+                        <td class="text-end fw-semibold text-dark py-1" style="width: 40%;">${{ "{:,.2f}".format(bill.subtotal) }}</td>
+                    </tr>
+                    {% if bill.discount > 0 %}
+                    <tr>
+                        <td class="text-muted small py-1">Discount Deduction:</td>
+                        <td class="text-end text-danger py-1">-${{ "{:,.2f}".format(bill.discount) }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if bill.tax > 0 %}
+                    <tr>
+                        <td class="text-muted small py-1">Applied Tax:</td>
+                        <td class="text-end text-dark py-1">+${{ "{:,.2f}".format(bill.tax) }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr class="border-top border-dark">
+                        <td class="fw-bold text-dark py-2 fs-6">Grand Total:</td>
+                        <td class="text-end fw-bold text-primary py-2 fs-5">${{ "{:,.2f}".format(bill.total_amount) }}</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</div>

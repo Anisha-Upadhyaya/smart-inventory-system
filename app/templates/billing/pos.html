@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Point of Sale Terminal{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* POS Layout Styles */
+    .search-results-box {
+        position: absolute;
+        z-index: 1050;
+        width: 100%;
+        max-height: 250px;
+        overflow-y: auto;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        border: 1px solid #dee2e6;
+        border-radius: 0 0 8px 8px;
+    }
+    
+    .search-item-row {
+        cursor: pointer;
+        padding: 8px 12px;
+        background-color: #fff;
+        transition: background-color 0.2s;
+    }
+    
+    .search-item-row:hover {
+        background-color: #f1f3f5;
+    }
+    
+    .pos-summary-card {
+        background-color: #f8f9fa;
+        border-radius: var(--border-radius);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- CSRF Meta Tag for AJAX -->
+<meta name="csrf-token" id="csrf-token" content="{{ csrf_token() }}">
+
+<div class="animate-fade-in">
+    <!-- Header -->
+    <div class="mb-4">
+        <h2 class="fw-bold m-0 text-dark">Point of Sale (POS)</h2>
+        <p class="text-muted small mb-0">Generate invoices and record real-time checkouts.</p>
+    </div>
+
+    <div class="row g-4">
+        <!-- POS Left Column: Search & Cart -->
+        <div class="col-lg-8">
+            <!-- Product Search Card -->
+            <div class="card p-3 mb-4">
+                <label for="product-search-input" class="form-label fw-semibold mb-2">Search Products</label>
+                <div class="position-relative">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" class="form-control border-start-0 ps-0" id="product-search-input" placeholder="Type name or SKU code..." autocomplete="off">
+                    </div>
+                    <!-- Autocomplete dropdown container -->
+                    <div id="search-results-container" class="search-results-box list-group d-none"></div>
+                </div>
+            </div>
+
+            <!-- Cart Details Card -->
+            <div class="card">
+                <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold m-0 text-dark">Shopping Cart</h5>
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="clear-cart-btn"><i class="bi bi-trash me-1"></i>Clear Cart</button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive" style="min-height: 250px;">
+                        <table class="table table-hover align-middle mb-0" id="cart-table">
+                            <thead>
+                                <tr>
+                                    <th class="ps-3 fs-7.5" style="width: 35%;">Product</th>
+                                    <th class="fs-7.5 text-center" style="width: 15%;">Unit Price</th>
+                                    <th class="fs-7.5 text-center" style="width: 25%;">Quantity</th>
+                                    <th class="fs-7.5 text-end" style="width: 15%;">Subtotal</th>
+                                    <th class="pe-3 text-end" style="width: 10%;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="cart-tbody">
+                                <!-- Dynamic JS inserted rows -->
+                                <tr id="empty-cart-row">
+                                    <td colspan="5" class="text-center py-5 text-muted">
+                                        <i class="bi bi-cart3 fs-1 d-block mb-3"></i>
+                                        Search and select products to add to cart.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- POS Right Column: Invoice Checkout Summary -->
+        <div class="col-lg-4">
+            <div class="card p-3">
+                <div class="card-body p-1">
+                    <h5 class="fw-bold text-dark border-bottom pb-2 mb-3">Invoice Details</h5>
+                    
+                    <!-- Customer Details -->
+                    <div class="mb-3">
+                        <label for="customer_name" class="form-label fw-semibold">Customer Name</label>
+                        <input type="text" class="form-control form-control-sm" id="customer_name" placeholder="Walk-in">
+                    </div>
+                    <div class="mb-3">
+                        <label for="customer_phone" class="form-label fw-semibold">Customer Phone</label>
+                        <input type="text" class="form-control form-control-sm" id="customer_phone" placeholder="Optional">
+                    </div>
+
+                    <!-- Payment Mode -->
+                    <div class="mb-4">
+                        <label for="payment_mode" class="form-label fw-semibold">Payment Method</label>
+                        <select class="form-select form-select-sm" id="payment_mode">
+                            <option value="Cash">Cash</option>
+                            <option value="Card">Credit/Debit Card</option>
+                            <option value="UPI">UPI / Digital Wallet</option>
+                        </select>
+                    </div>
+
+                    <!-- Receipt summary panel -->
+                    <div class="pos-summary-card p-3 mb-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted small">Cart Subtotal:</span>
+                            <span class="fw-semibold text-dark" id="summary-subtotal">$0.00</span>
+                        </div>
+                        
+                        <div class="row g-2 align-items-center mb-2">
+                            <div class="col-6">
+                                <span class="text-muted small">Discount ($):</span>
+                            </div>
+                            <div class="col-6 text-end">
+                                <input type="number" min="0" step="0.01" class="form-control form-control-sm text-end w-75 ms-auto p-1" id="discount-input" value="0.00">
+                            </div>
+                        </div>
+
+                        <div class="row g-2 align-items-center mb-3">
+                            <div class="col-6">
+                                <span class="text-muted small">Tax (%):</span>
+                            </div>
+                            <div class="col-6 text-end">
+                                <input type="number" min="0" step="0.1" class="form-control form-control-sm text-end w-75 ms-auto p-1" id="tax-input" value="0.0">
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between border-top pt-2 mb-0">
+                            <span class="fw-bold text-dark">Total Payable:</span>
+                            <span class="fw-bold text-primary fs-5" id="summary-total">$0.00</span>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-primary w-100 py-2.5 fw-semibold" id="checkout-btn">
+                        <i class="bi bi-receipt me-2"></i>Process Transaction
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Receipt Modal -->
+<div class="modal fade" id="receiptModal" tabindex="-1" aria-labelledby="receiptModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="receiptModalLabel">Invoice Receipt</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" id="modal-close-btn"></button>
+            </div>
+            <div class="modal-body" id="receipt-modal-body">
+                <!-- Loaded Dynamically via AJAX from /sales/<id> -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="modal-cancel-btn">Close</button>
+                <button type="button" class="btn btn-primary" onclick="window.print();"><i class="bi bi-printer me-2"></i>Print Invoice</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/billing.js') }}"></script>
+{% endblock %}

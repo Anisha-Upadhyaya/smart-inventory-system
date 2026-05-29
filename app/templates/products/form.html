@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}{{ action }} Product{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center animate-fade-in">
+    <div class="col-lg-8 col-xl-7">
+        <!-- Header -->
+        <div class="d-flex align-items-center mb-4">
+            <a href="{{ url_for('products.list_products') }}" class="btn btn-outline-secondary btn-sm p-1.5 px-2.5 me-3">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <div>
+                <h2 class="fw-bold m-0 text-dark">{{ action }} Product</h2>
+                <p class="text-muted small mb-0">Fill in details for catalog registry.</p>
+            </div>
+        </div>
+
+        <!-- Form Card -->
+        <div class="card p-3">
+            <div class="card-body">
+                <form method="POST" action="{% if action == 'Edit' %}{{ url_for('products.edit_product', id=product.id) }}{% else %}{{ url_for('products.add_product') }}{% endif %}">
+                    <!-- CSRF Token -->
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <h5 class="fw-bold text-dark border-bottom pb-2 mb-3">Product Catalog Details</h5>
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="sku" class="form-label fw-semibold">SKU Code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="sku" name="sku" placeholder="E.G. PROD-1001" value="{{ product.sku if product else '' }}" required {% if action == 'Edit' %}readonly{% endif %}>
+                            <small class="text-muted fs-8">Stock keeping unit, unique code.</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="name" class="form-label fw-semibold">Product Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name" placeholder="E.G. Wireless Mouse" value="{{ product.name if product else '' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="category" class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="category" name="category" list="categories" placeholder="Select or type category" value="{{ product.category if product else '' }}" required>
+                            <datalist id="categories">
+                                <option value="Electronics">
+                                <option value="Office Supplies">
+                                <option value="Furniture">
+                                <option value="Accessories">
+                                <option value="Hardware">
+                            </datalist>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <label for="cost_price" class="form-label fw-semibold">Unit Cost ($) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" min="0" class="form-control" id="cost_price" name="cost_price" placeholder="0.00" value="{{ product.cost_price if product else '' }}" required>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <label for="selling_price" class="form-label fw-semibold">Selling Price ($) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" min="0" class="form-control" id="selling_price" name="selling_price" placeholder="0.00" value="{{ product.selling_price if product else '' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label fw-semibold">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="3" placeholder="Enter specifications or details...">{{ product.description if product else '' }}</textarea>
+                    </div>
+
+                    <h5 class="fw-bold text-dark border-bottom pb-2 mb-3 mt-4">Initial Stock & Location</h5>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="location" class="form-label fw-semibold">Warehouse Location</label>
+                            <input type="text" class="form-control" id="location" name="location" placeholder="E.G. Aisle A-Shelf 3" value="{{ product.inventory.location if product and product.inventory else '' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="reorder_level" class="form-label fw-semibold">Reorder Alert Threshold</label>
+                            <input type="number" min="0" class="form-control" id="reorder_level" name="reorder_level" placeholder="10" value="{{ product.inventory.reorder_level if product and product.inventory else '10' }}">
+                            <small class="text-muted fs-8">Triggers warning flags when stock level falls below this.</small>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                        <a href="{{ url_for('products.list_products') }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save me-2"></i>Save Product</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

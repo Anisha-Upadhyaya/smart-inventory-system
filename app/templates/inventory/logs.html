@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory Audit Logs{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+    <!-- Header -->
+    <div class="mb-4">
+        <h2 class="fw-bold m-0 text-dark">Inventory Audit Logs</h2>
+        <p class="text-muted small mb-0">Ledger history tracking all item receipts, sales deductions, and audits.</p>
+    </div>
+
+    <!-- Logs Table Card -->
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-3 fs-7.5">Timestamp</th>
+                            <th class="fs-7.5">SKU</th>
+                            <th class="fs-7.5">Product</th>
+                            <th class="fs-7.5 text-center">Type</th>
+                            <th class="fs-7.5 text-center">Change Qty</th>
+                            <th class="fs-7.5">Authorized By</th>
+                            <th class="pe-3 fs-7.5">Notes / Reference</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if logs %}
+                            {% for tx, product in logs %}
+                                <tr>
+                                    <td class="ps-3 text-muted fs-7.5">
+                                        {{ tx.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                                    </td>
+                                    <td class="fw-bold text-dark fs-7.5">{{ product.sku }}</td>
+                                    <td class="fw-semibold text-dark fs-7.5">{{ product.name }}</td>
+                                    <td class="text-center">
+                                        {% if tx.type == 'IN' %}
+                                            <span class="badge bg-success-subtle text-success"><i class="bi bi-arrow-down-left me-1"></i>Stock In</span>
+                                        {% elif tx.type == 'OUT' %}
+                                            <span class="badge bg-danger-subtle text-danger"><i class="bi bi-arrow-up-right me-1"></i>Stock Out</span>
+                                        {% else %}
+                                            <span class="badge bg-info-subtle text-info"><i class="bi bi-sliders me-1"></i>Adjusted</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center fw-bold fs-7.5 {% if tx.quantity > 0 %}text-success{% elif tx.quantity < 0 %}text-danger{% else %}text-muted{% endif %}">
+                                        {% if tx.quantity > 0 %}+{% endif %}{{ tx.quantity }}
+                                    </td>
+                                    <td class="fs-7.5">
+                                        <i class="bi bi-person text-muted me-1"></i>{{ tx.user.username }}
+                                    </td>
+                                    <td class="pe-3 text-muted fs-7.5">
+                                        {{ tx.notes or 'No audit notes' }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted">
+                                    <i class="bi bi-journal-x fs-1 d-block mb-3"></i>
+                                    No stock transactions logged yet.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        {% if pagination and pagination.pages > 1 %}
+        <div class="card-footer bg-white border-0 py-3">
+            <nav aria-label="Logs pagination">
+                <ul class="pagination pagination-sm justify-content-center m-0">
+                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('inventory.view_logs', page=pagination.prev_num) }}" tabindex="-1"><i class="bi bi-chevron-left"></i></a>
+                    </li>
+                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('inventory.view_logs', page=page_num) }}">{{ page_num }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('inventory.view_logs', page=pagination.next_num) }}"><i class="bi bi-chevron-right"></i></a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
